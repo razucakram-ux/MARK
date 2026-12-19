@@ -36,7 +36,8 @@ const dbConfig = {
   port: Number(process.env.MYSQLPORT || process.env.DB_PORT || 3306),
   user: process.env.MYSQLUSER || process.env.DB_USER || "root",
   password: process.env.MYSQLPASSWORD ?? process.env.DB_PASSWORD ?? "",
-  database: process.env.MYSQLDATABASE || process.env.DB_NAME || "emc_fintrack"
+  database: process.env.MYSQLDATABASE || process.env.DB_NAME || "emc_fintrack",
+  allowPublicKeyRetrieval: true
 };
 const db = mysql.createConnection(dbConfig);
 const campusPool = mysql.createPool({
