@@ -32,10 +32,11 @@ const storage = multer.diskStorage({
 const upload = multer({ storage: storage });
 
 const dbConfig = {
-  host: "localhost",
-  user: "root",
-  password: "",
-  database: "emc_fintrack"
+  host: process.env.MYSQLHOST || process.env.DB_HOST || "localhost",
+  port: Number(process.env.MYSQLPORT || process.env.DB_PORT || 3306),
+  user: process.env.MYSQLUSER || process.env.DB_USER || "root",
+  password: process.env.MYSQLPASSWORD ?? process.env.DB_PASSWORD ?? "",
+  database: process.env.MYSQLDATABASE || process.env.DB_NAME || "emc_fintrack"
 };
 const db = mysql.createConnection(dbConfig);
 const campusPool = mysql.createPool({
