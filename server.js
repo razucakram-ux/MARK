@@ -206,6 +206,26 @@ const schemaReady = new Promise((resolve, reject) => {
 
     const createNextTable = (index) => {
       if (index >= schema.length) {
+        if (process.env.SEED_PASSWORD) {
+          const seedPassword = process.env.SEED_PASSWORD;
+          const accounts = [["admin@emc.edu.ph", "System Administrator", "ALL", "admin", "Administrator"]];
+          defaultPrograms.forEach((program) => {
+            const slug = program.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+            accounts.push([`adviser.${slug}@emc.edu.ph`, `${program} Adviser`, program, "adviser", "Adviser"]);
+          });
+          let pending = accounts.length;
+          accounts.forEach(([email, name, program, role, title]) => {
+            db.query(
+              "INSERT INTO users (email, password, name, program, role, title, status) VALUES (?, ?, ?, ?, ?, ?, 'Approved') ON DUPLICATE KEY UPDATE password = VALUES(password), role = VALUES(role), status = 'Approved'",
+              [email, seedPassword, name, program, role, title],
+              (seedError) => {
+                if (seedError) console.error("SEED ERROR:", seedError.message);
+                if (--pending === 0) resolve();
+              }
+            );
+          });
+          return;
+        }
         if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
           db.query(
             "INSERT IGNORE INTO users (email, password, name, program, role, title, status) VALUES (?, ?, 'System Administrator', 'ALL', 'admin', 'Administrator', 'Approved')",
