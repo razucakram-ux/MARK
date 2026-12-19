@@ -1,0 +1,11 @@
+[
+  {
+    "name": "Kuyt",
+    "email": "kuyt@edu.ph",
+    "password": "kuyt123",
+    "program": "BSIS",
+    "role": "student",
+    "title": "Student Member",
+    "status": "Approved"
+  }
+]

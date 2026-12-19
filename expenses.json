@@ -1,0 +1,62 @@
+[
+  {
+    "id": "TRX-1793271765449",
+    "date": "2026-10-29",
+    "prog": "BSIS",
+    "amount": 5000,
+    "part": "Movie booth",
+    "cat": "Fund Inflow",
+    "orNum": "INFLOW",
+    "status": "Verified",
+    "receipt": "1793271765609-letter.docx",
+    "approved_at": "2026-10-29T11:02:53.779Z"
+  },
+  {
+    "id": "TRX-1793271584230",
+    "date": "2026-10-29",
+    "prog": "BSIS",
+    "amount": 150,
+    "part": "SDE",
+    "cat": "Fund Inflow",
+    "orNum": "INFLOW",
+    "status": "Verified",
+    "receipt": "1793271584490-JHEBVIE.png",
+    "approved_at": "2026-10-29T10:59:55.533Z"
+  },
+  {
+    "id": "TRX-1793270024342",
+    "date": "2026-10-29",
+    "prog": "BSIS",
+    "amount": 500,
+    "part": "pang inom ni talamisan",
+    "cat": "Refreshments",
+    "orNum": "4323",
+    "status": "Verified",
+    "receipt": "1793270024887-3afc299d925d98741e1df53ed59f35b5.jpg",
+    "approved_at": "2026-10-29T10:35:02.300Z"
+  },
+  {
+    "id": "TRX-1793269501338",
+    "date": "2026-10-29",
+    "prog": "BSIS",
+    "amount": 500,
+    "part": "andito na ang halimaw",
+    "cat": "Refreshments",
+    "orNum": "4323",
+    "status": "Verified",
+    "receipt": null,
+    "approved_at": "2026-10-29T10:58:41.581Z"
+  },
+  {
+    "id": "TRX-1793268432600",
+    "date": "2026-10-29",
+    "prog": "BSIS",
+    "amount": 500,
+    "part": "andito na ang halimaw",
+    "cat": "Refreshments",
+    "orNum": "4323",
+    "status": "Verified",
+    "receipt": null,
+    "approved_at": "2026-10-29T10:23:14.611Z"
+  }
+]
