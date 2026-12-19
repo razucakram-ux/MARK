@@ -1751,6 +1751,7 @@
                 showEmailVerification(data.email, 'signup', data.developmentCode);
                 return;
             }
+            showCustomConfirm("Registered", data.message || 'Registration submitted.', null, false);
         } catch (err) {
             stopBouncingLoading();
             showCustomConfirm("Error", "Server connection error.", null, true);
