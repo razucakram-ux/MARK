@@ -558,7 +558,7 @@ app.post("/api/signup", async (req, res) => {
     await queryCampusConnection(
       connection,
       "INSERT INTO users (email, password, name, program, role, title, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [normalizedEmail, password, name.trim(), userProgram, role, title, "Unverified"]
+      [normalizedEmail, password, name.trim(), userProgram, role, title, role === "adviser" ? "Pending" : "Unverified"]
     );
     await runConnectionMethod(connection, "commit");
   } catch (err) {
@@ -570,6 +570,15 @@ app.post("/api/signup", async (req, res) => {
     return res.status(500).json({ success: false, message: "Unable to complete registration." });
   } finally {
     if (connection) connection.release();
+  }
+
+  if (role === "adviser") {
+    if (creatingProgram) io.emit("programs_updated");
+    return res.json({
+      success: true,
+      verificationRequired: false,
+      message: "Registration submitted. Your account is now in the administrator approval queue."
+    });
   }
 
   try {
@@ -739,6 +748,16 @@ app.post("/api/login", async (req, res) => {
       if (user.status !== "Approved" && user.role !== "admin" && user.role !== "System Administrator") {
         const approver = user.role === "property_custodian" || user.role === "adviser" ? "administrator" : "adviser";
         return res.status(403).json({ success: false, message: `Account pending ${approver} approval.` });
+      }
+      const skipVerification = user.role === "adviser" || isAdminRole(user.role);
+      if (skipVerification) {
+        const token = crypto.randomBytes(32).toString("hex");
+        portalSessions.set(token, { email: user.email, expiresAt: Date.now() + sessionLifetimeMs });
+        res.setHeader("Set-Cookie", `emc_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${sessionLifetimeMs / 1000}${req.secure ? "; Secure" : ""}`);
+        return res.json({
+          success: true,
+          user: { email: user.email, name: user.name, role: user.role, title: user.title, program: user.program }
+        });
       }
       if (!deviceId || typeof deviceId !== "string") {
         return res.status(400).json({ success: false, message: "This device could not be identified." });
