@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" class="h-full dark">
 <head>
     <meta charset="UTF-8">
@@ -10,8 +10,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="EMC-FinTrack">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-    <link rel="apple-touch-icon" href="/icons/icon-180.png">
+    <link id="app-favicon" rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link id="app-apple-touch-icon" rel="apple-touch-icon" href="/icons/icon-180.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- JSZip Library -->
@@ -41,6 +41,46 @@
             to { opacity: 1; transform: translateY(0); }
         }
         .animate-fade-in { animation: tabFadeIn 0.35s ease-out forwards; }
+
+        @keyframes introLogoReveal {
+            from { opacity: 0; transform: scale(0.72) rotate(-12deg); }
+            to { opacity: 1; transform: scale(1) rotate(0); }
+        }
+        @keyframes introGlow {
+            0%, 100% { opacity: 0.45; transform: scale(0.92); }
+            50% { opacity: 0.9; transform: scale(1.08); }
+        }
+        @keyframes introProgress {
+            from { transform: scaleX(0); }
+            to { transform: scaleX(1); }
+        }
+        #app-intro {
+            transition: opacity 0.55s ease, visibility 0.55s ease;
+        }
+        #app-intro.app-intro-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .app-intro-logo {
+            animation: introLogoReveal 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+        .app-intro-glow {
+            animation: introGlow 2s ease-in-out infinite;
+        }
+        .app-intro-progress {
+            transform-origin: left;
+            animation: introProgress 2.2s ease-out both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #app-intro,
+            .app-intro-logo,
+            .app-intro-glow,
+            .app-intro-progress {
+                animation: none;
+                transition: none;
+            }
+        }
         
         @keyframes bounceDot {
             0%, 100% { transform: translateY(0); }
@@ -212,6 +252,25 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans text-slate-900 bg-slate-50 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 ambient-bg">
+
+<!-- APP INTRO -->
+<div id="app-intro" class="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-slate-950" role="status" aria-label="Opening EMC-FinTrack">
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(5,150,105,0.2),_transparent_60%)]"></div>
+    <div class="relative flex flex-col items-center px-6 text-center">
+        <div class="relative mb-7 flex h-32 w-32 items-center justify-center">
+            <div class="app-intro-glow absolute inset-0 rounded-full bg-emerald-500/20 blur-2xl"></div>
+            <div id="app-intro-logo-container" class="app-intro-logo relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-emerald-300/30 bg-emerald-500/10 p-3 shadow-[0_0_50px_rgba(16,185,129,0.2)]">
+                <i class="fa-solid fa-graduation-cap text-4xl text-emerald-400"></i>
+            </div>
+        </div>
+        <p class="mb-2 text-[10px] font-semibold uppercase tracking-[0.4em] text-emerald-300/80">Eastern Mindoro College</p>
+        <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">EMC<span class="text-emerald-400">-</span>FinTrack</h1>
+        <p class="mt-2 text-sm text-slate-400">Financial Transparency System</p>
+        <div class="mt-9 h-1 w-36 overflow-hidden rounded-full bg-white/10">
+            <div class="app-intro-progress h-full rounded-full bg-emerald-400"></div>
+        </div>
+    </div>
+</div>
 
 <!-- AUTHENTICATION MODAL (LOGIN / SIGNUP) -->
 <div id="auth-modal" data-auth-view="login" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-md p-4">
@@ -1234,6 +1293,7 @@
 
     window.onload = function() {
         loadSystemLogo();
+        playAppIntro();
         renderAnnouncements();
         applyMobileNavDisplay();
         initializePwaInstall();
@@ -1258,6 +1318,15 @@
             }
         });
     };
+
+    function playAppIntro() {
+        const intro = document.getElementById('app-intro');
+        if (!intro) return;
+        window.setTimeout(() => {
+            intro.classList.add('app-intro-hidden');
+            window.setTimeout(() => intro.remove(), 600);
+        }, 2200);
+    }
 
     function initializePwaInstall() {
         const installButtons = [...document.querySelectorAll('.pwa-install-button')];
@@ -1473,9 +1542,19 @@
             if (data.success && data.logo) {
                 const headerLogo = document.getElementById('header-logo-container');
                 const loginLogo = document.getElementById('login-logo-container');
-                const imgHtml = `<img src="${data.logo}" class="w-full h-full object-cover">`;
+                const introLogo = document.getElementById('app-intro-logo-container');
+                const imgHtml = `<img src="${data.logo}" class="w-full h-full object-contain">`;
                 if (headerLogo) headerLogo.innerHTML = imgHtml;
                 if (loginLogo) loginLogo.innerHTML = imgHtml;
+                if (introLogo) introLogo.innerHTML = imgHtml;
+                const favicon = document.getElementById('app-favicon');
+                const appleTouchIcon = document.getElementById('app-apple-touch-icon');
+                if (favicon) {
+                    favicon.removeAttribute('type');
+                    favicon.removeAttribute('sizes');
+                    favicon.href = data.logo;
+                }
+                if (appleTouchIcon) appleTouchIcon.href = data.logo;
             }
         } catch (err) { console.error("Error loading logo:", err); }
     }
