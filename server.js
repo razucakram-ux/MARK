@@ -280,7 +280,27 @@ function createVerificationCode() {
 }
 
 async function sendVerificationEmail(email, code) {
-  // Railway blocks outbound SMTP ports on many plans, so prefer an HTTPS email API.
+  // Railway blocks outbound SMTP ports on many plans, so prefer an HTTPS relay.
+  if (process.env.MAIL_RELAY_URL) {
+    const response = await fetch(process.env.MAIL_RELAY_URL, {
+      method: "POST",
+      headers: { "content-type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        secret: process.env.MAIL_RELAY_SECRET || "",
+        to: email,
+        subject: "Your EMC-FinTrack verification code",
+        text: `Your EMC-FinTrack 4-digit verification code is ${code}. It expires in 10 minutes.`,
+        html: `<p>Your EMC-FinTrack <strong>4-digit verification code</strong> is:</p><h2>${code}</h2><p>This code expires in 10 minutes.</p>`
+      }),
+      redirect: "follow",
+      signal: AbortSignal.timeout(20000)
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result || result.ok !== true) {
+      throw new Error(`Mail relay failed (${response.status}): ${result && result.error ? result.error : "unexpected response"}`);
+    }
+    return { delivered: true, developmentCode: null };
+  }
   if (process.env.BREVO_API_KEY) {
     const senderEmail = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER;
     if (!senderEmail) throw new Error("MAIL_FROM_EMAIL is not set.");
