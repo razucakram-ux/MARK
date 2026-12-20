@@ -123,6 +123,11 @@ const schemaReady = new Promise((resolve, reject) => {
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_verification_lookup (email, purpose)
       )`,
+      `CREATE TABLE IF NOT EXISTS pending_signups (
+        email VARCHAR(255) NOT NULL PRIMARY KEY,
+        payload TEXT NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
       `CREATE TABLE IF NOT EXISTS trusted_devices (
         id INT AUTO_INCREMENT PRIMARY KEY,
         email VARCHAR(255) NOT NULL,
@@ -551,6 +556,22 @@ app.post("/api/signup", async (req, res) => {
     adviser: "Adviser"
   };
   const title = titles[role];
+  if (role !== "adviser") {
+    try {
+      const existing = await queryAsync("SELECT id FROM users WHERE email = ? LIMIT 1", [normalizedEmail]);
+      if (existing.length) {
+        return res.status(409).json({ success: false, message: "Email already registered or program already exists." });
+      }
+      await queryAsync(
+        "REPLACE INTO pending_signups (email, payload) VALUES (?, ?)",
+        [normalizedEmail, JSON.stringify({ password, name: name.trim(), program: userProgram, role, title })]
+      );
+    } catch (err) {
+      console.error("PENDING SIGNUP ERROR:", err);
+      return res.status(500).json({ success: false, message: "Unable to complete registration." });
+    }
+  }
+  if (role === "adviser") {
   let connection;
   try {
     connection = await getCampusConnection();
@@ -561,7 +582,7 @@ app.post("/api/signup", async (req, res) => {
     await queryCampusConnection(
       connection,
       "INSERT INTO users (email, password, name, program, role, title, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [normalizedEmail, password, name.trim(), userProgram, role, title, role === "adviser" ? "Pending" : "Unverified"]
+      [normalizedEmail, password, name.trim(), userProgram, role, title, "Pending"]
     );
     await runConnectionMethod(connection, "commit");
   } catch (err) {
@@ -573,6 +594,8 @@ app.post("/api/signup", async (req, res) => {
     return res.status(500).json({ success: false, message: "Unable to complete registration." });
   } finally {
     if (connection) connection.release();
+  }
+
   }
 
   if (role === "adviser") {
@@ -595,18 +618,9 @@ app.post("/api/signup", async (req, res) => {
     });
   } catch (mailError) {
     console.error("VERIFICATION EMAIL ERROR:", mailError);
-    db.query("DELETE FROM users WHERE email = ?", [normalizedEmail], (deleteUserError) => {
-      if (deleteUserError) console.error("UNVERIFIED ACCOUNT CLEANUP ERROR:", deleteUserError);
+    db.query("DELETE FROM pending_signups WHERE email = ?", [normalizedEmail], (cleanupError) => {
+      if (cleanupError) console.error("PENDING SIGNUP CLEANUP ERROR:", cleanupError);
     });
-    if (creatingProgram) {
-      db.query(
-        "DELETE FROM programs WHERE name = ? AND NOT EXISTS (SELECT 1 FROM users WHERE program = ?)",
-        [userProgram, userProgram],
-        (deleteError) => {
-          if (deleteError) console.error("UNUSED PROGRAM CLEANUP ERROR:", deleteError);
-        }
-      );
-    }
     res.status(500).json({ success: false, message: "Unable to send the verification code. Check email settings." });
   }
 });
@@ -856,18 +870,30 @@ app.post("/api/verification/verify", (req, res) => {
 
       db.query("DELETE FROM email_verification_codes WHERE id = ?", [record.id]);
       if (normalizedPurpose === "signup") {
-        db.query(
-          "UPDATE users SET status = 'Pending' WHERE email = ? AND status = 'Unverified'",
-          [normalizedEmail],
-          (updateError) => {
-            if (updateError) return res.status(500).json({ success: false, message: "Unable to complete email verification." });
-            io.emit("refresh_data");
-            res.json({
-              success: true,
-              message: "Email verified. Your account is now in the adviser or administrator approval queue."
-            });
+        db.query("SELECT payload FROM pending_signups WHERE email = ? LIMIT 1", [normalizedEmail], (pendingError, pendingRows) => {
+          if (pendingError) return res.status(500).json({ success: false, message: "Unable to complete email verification." });
+          if (!pendingRows.length) return res.status(400).json({ success: false, message: "Registration expired. Please sign up again." });
+          let p;
+          try { p = JSON.parse(pendingRows[0].payload); } catch (e) {
+            return res.status(500).json({ success: false, message: "Unable to complete email verification." });
           }
-        );
+          db.query(
+            "INSERT INTO users (email, password, name, program, role, title, status) VALUES (?, ?, ?, ?, ?, ?, 'Pending')",
+            [normalizedEmail, p.password, p.name, p.program, p.role, p.title],
+            (insertError) => {
+              if (insertError) {
+                if (insertError.code === "ER_DUP_ENTRY") return res.status(409).json({ success: false, message: "Email already registered." });
+                return res.status(500).json({ success: false, message: "Unable to complete email verification." });
+              }
+              db.query("DELETE FROM pending_signups WHERE email = ?", [normalizedEmail]);
+              io.emit("refresh_data");
+              res.json({
+                success: true,
+                message: "Email verified. Your account is now in the adviser or administrator approval queue."
+              });
+            }
+          );
+        });
         return;
       }
 
@@ -915,6 +941,10 @@ app.post("/api/verification/resend", async (req, res) => {
   }
 
   try {
+    if (normalizedPurpose === "signup") {
+      const pending = await queryAsync("SELECT email FROM pending_signups WHERE email = ? LIMIT 1", [normalizedEmail]);
+      if (!pending.length) return res.status(400).json({ success: false, message: "Registration expired. Please sign up again." });
+    }
     const delivery = await issueVerificationCode(normalizedEmail, normalizedPurpose, normalizedPurpose === "device" ? deviceId : null);
     res.json({
       success: true,
