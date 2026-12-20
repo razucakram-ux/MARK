@@ -277,6 +277,9 @@ function createVerificationCode() {
 async function sendVerificationEmail(email, code) {
   const transportConfigured = process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS;
   if (!transportConfigured) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("SMTP is not configured (SMTP_HOST, SMTP_USER, SMTP_PASS); verification email was not sent.");
+    }
     console.log(`EMAIL VERIFICATION CODE for ${email}: ${code}`);
     return { delivered: false, developmentCode: process.env.NODE_ENV !== "production" ? code : null };
   }
