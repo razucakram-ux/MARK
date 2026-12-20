@@ -280,6 +280,25 @@ function createVerificationCode() {
 }
 
 async function sendVerificationEmail(email, code) {
+  // Railway blocks outbound SMTP ports on many plans, so prefer an HTTPS email API.
+  if (process.env.BREVO_API_KEY) {
+    const senderEmail = process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER;
+    if (!senderEmail) throw new Error("MAIL_FROM_EMAIL is not set.");
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": process.env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        sender: { name: process.env.MAIL_FROM_NAME || "EMC-FinTrack", email: senderEmail },
+        to: [{ email }],
+        subject: "Your EMC-FinTrack verification code",
+        textContent: `Your EMC-FinTrack 4-digit verification code is ${code}. It expires in 10 minutes.`,
+        htmlContent: `<p>Your EMC-FinTrack <strong>4-digit verification code</strong> is:</p><h2>${code}</h2><p>This code expires in 10 minutes.</p>`
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error(`Brevo API error ${response.status}: ${await response.text()}`);
+    return { delivered: true, developmentCode: null };
+  }
   const transportConfigured = process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS;
   if (!transportConfigured) {
     if (process.env.NODE_ENV === "production") {
@@ -293,6 +312,9 @@ async function sendVerificationEmail(email, code) {
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT || 587),
     secure: process.env.SMTP_SECURE === "true",
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS
