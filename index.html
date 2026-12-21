@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full dark">
+<html lang="en" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -532,8 +532,8 @@
                         <span>Refresh</span>
                     </button>
                     <button onclick="toggleDarkMode()" id="btn-dark-mode" class="glass-card text-slate-800 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white px-2.5 py-1.5 rounded-xl transition-all flex flex-col items-center justify-center text-[10px] font-bold shadow-sm" title="Settings">
-                        <i id="dark-mode-icon" class="fa-solid fa-sun text-amber-500 dark:text-amber-400 text-xs mb-0.5"></i>
-                        <span id="dark-mode-text">Settings</span>
+                        <i id="dark-mode-icon" class="fa-solid fa-moon text-slate-800 text-xs mb-0.5"></i>
+                        <span id="dark-mode-text">Dark Mode</span>
                     </button>
                     <button onclick="handleLogout()" class="glass-card hover:bg-white/50 text-slate-800 dark:text-slate-300 px-2.5 py-1.5 rounded-xl transition-all flex flex-col items-center justify-center text-[10px] font-bold shadow-sm" title="Logout">
                         <i class="fa-solid fa-right-from-bracket text-xs mb-0.5"></i>
@@ -1356,7 +1356,7 @@
     let activeChatRecipient = null;
     let allUsersList = [];
     let activeChatsSet = new Set();
-    let isDarkMode = true;
+    let isDarkMode = false;
     let currentReceiptData = null;
     let unreadMessagesMap = {};
     let campusFacilities = [];
@@ -2004,7 +2004,7 @@
         const schedulerOnly = userRole === 'property_custodian';
         currentUser = { email, name, role: userRole, title: userTitle, program: userProgram };
         campusCustodianTab = 'overview';
-        document.getElementById('campus-custodian-tabs').classList.toggle('hidden', !schedulerOnly);
+        configureCampusScheduleTabs();
         
         document.getElementById('auth-modal').classList.add('hidden');
         document.getElementById('main-app').classList.remove('hidden');
@@ -2054,7 +2054,7 @@
         document.querySelectorAll('nav button.tab-btn').forEach(button => {
             const roleRestricted = button.classList.contains('role-leader') || button.classList.contains('role-adviser');
             const shouldHide = schedulerOnly
-                ? button.id !== 'nav-campus'
+                ? !['nav-campus', 'nav-messages'].includes(button.id)
                 : roleRestricted && !isAuthorized;
             button.classList.toggle('hidden', shouldHide);
         });
@@ -2205,7 +2205,7 @@
     }
 
     function switchTabContent(tabId) {
-        if (currentUser && currentUser.role === 'property_custodian' && tabId !== 'campus') {
+        if (currentUser && currentUser.role === 'property_custodian' && !['campus', 'messages'].includes(tabId)) {
             tabId = 'campus';
         }
         ['dashboard', 'campus', 'ledgers', 'upload', 'audit', 'messages', 'research'].forEach(t => {
@@ -2242,7 +2242,7 @@
         }
         if (tabId === 'audit') setNavigationNotification('audit', false);
         if (tabId === 'campus') {
-            if (currentUser && currentUser.role === 'property_custodian') switchCampusCustodianTab(campusCustodianTab);
+            if (currentUser) switchCampusCustodianTab(campusCustodianTab);
             loadCampusScheduler();
         }
     }
@@ -3579,24 +3579,47 @@
         return currentUser && currentUser.role === 'property_custodian';
     }
 
+    function configureCampusScheduleTabs() {
+        const campusManager = isCampusManager();
+        const canRequest = currentUser && ['leader', 'adviser'].includes(currentUser.role);
+        const tabs = document.getElementById('campus-custodian-tabs');
+        document.getElementById('campus-custodian-tab-register').classList.toggle('hidden', !campusManager && !canRequest);
+        document.getElementById('campus-custodian-tab-pending').classList.toggle('hidden', !campusManager);
+        tabs.classList.toggle('grid-cols-3', campusManager);
+        tabs.classList.toggle('grid-cols-2', !campusManager && canRequest);
+        tabs.classList.toggle('grid-cols-1', !campusManager && !canRequest);
+        tabs.classList.remove('hidden');
+    }
+
     function switchCampusCustodianTab(tab) {
-        if (!currentUser || currentUser.role !== 'property_custodian') return;
-        campusCustodianTab = ['overview', 'register', 'pending'].includes(tab) ? tab : 'overview';
+        if (!currentUser) return;
+        configureCampusScheduleTabs();
+        const campusManager = isCampusManager();
+        const canRequest = currentUser && ['leader', 'adviser'].includes(currentUser.role);
+        const availableTabs = campusManager
+            ? ['overview', 'register', 'pending']
+            : canRequest ? ['overview', 'register'] : ['overview'];
+        campusCustodianTab = availableTabs.includes(tab) ? tab : 'overview';
         const isOverview = campusCustodianTab === 'overview';
         const isRegister = campusCustodianTab === 'register';
         const isPending = campusCustodianTab === 'pending';
         document.getElementById('campus-calendar-panel').classList.toggle('hidden', !isOverview);
         document.getElementById('campus-schedule-panel').classList.toggle('hidden', !isOverview);
-        document.getElementById('campus-registration-panel').classList.toggle('hidden', !isRegister);
-        document.getElementById('campus-pending-approvals-panel').classList.toggle('hidden', !isPending);
-        document.getElementById('campus-reservations-status-panel').classList.add('hidden');
-        document.getElementById('campus-experience-feedback-panel').classList.add('hidden');
-        document.getElementById('campus-analytics-panel').classList.toggle('hidden', !isOverview);
+        document.getElementById('campus-registration-panel').classList.toggle('hidden', !campusManager || !isRegister);
+        document.getElementById('campus-pending-approvals-panel').classList.toggle('hidden', !campusManager || !isPending);
+        document.getElementById('campus-booking-panel').classList.toggle('hidden', !canRequest || campusManager || !isRegister);
+        document.getElementById('campus-reservations-status-panel').classList.toggle('hidden', !canRequest || campusManager || !isRegister);
+        document.getElementById('campus-experience-feedback-panel').classList.toggle('hidden', !canRequest || campusManager || !isRegister);
+        document.getElementById('campus-analytics-panel').classList.toggle('hidden', !campusManager || !isOverview);
         document.querySelectorAll('#campus-custodian-tabs button').forEach(button => {
             const active = button.id === `campus-custodian-tab-${campusCustodianTab}`;
-            button.className = active
-                ? 'px-2 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-emc-600 text-white shadow'
-                : 'px-2 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
+            button.classList.toggle('bg-emc-600', active);
+            button.classList.toggle('text-white', active);
+            button.classList.toggle('shadow', active);
+            button.classList.toggle('text-slate-600', !active);
+            button.classList.toggle('dark:text-slate-300', !active);
+            button.classList.toggle('hover:bg-slate-200/70', !active);
+            button.classList.toggle('dark:hover:bg-slate-800', !active);
         });
     }
 
@@ -3662,16 +3685,8 @@
             campusReservations = reservationData.reservations || [];
 
             const campusManager = isCampusManager();
-            const schedulerOnly = currentUser && currentUser.role === 'property_custodian';
-            const canRequest = currentUser && ['leader', 'adviser'].includes(currentUser.role);
             updateCampusTimeMinimum();
-            document.getElementById('campus-booking-panel').classList.toggle('hidden', !canRequest || schedulerOnly);
-            document.getElementById('campus-registration-panel').classList.toggle('hidden', !campusManager || (schedulerOnly && campusCustodianTab !== 'register'));
-            document.getElementById('campus-pending-approvals-panel').classList.toggle('hidden', !campusManager || (schedulerOnly && campusCustodianTab !== 'pending'));
-            document.getElementById('campus-reservations-status-panel').classList.toggle('hidden', !canRequest || schedulerOnly);
-            document.getElementById('campus-experience-feedback-panel').classList.toggle('hidden', !canRequest || schedulerOnly);
-            document.getElementById('campus-analytics-panel').classList.toggle('hidden', !campusManager || (schedulerOnly && campusCustodianTab !== 'overview'));
-            if (schedulerOnly) switchCampusCustodianTab(campusCustodianTab);
+            switchCampusCustodianTab(campusCustodianTab);
 
             renderCampusFacilities();
             renderCampusSchedule();
