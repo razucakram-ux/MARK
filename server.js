@@ -18,6 +18,17 @@ const io = new Server(server, {
 
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ extended: true, limit: "15mb" }));
+
+// App/PWA icons: serve the system logo (from settings) so the installed app uses it
+app.get(["/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png"], (req, res, next) => {
+  db.query("SELECT setting_value FROM system_settings WHERE setting_key = ?", ["system_logo"], (err, results) => {
+    const logo = !err && results && results[0] && results[0].setting_value;
+    const m = typeof logo === "string" && logo.match(/^data:(image\/[a-z+.-]+);base64,(.+)$/i);
+    if (!m) return next();
+    res.set({ "Content-Type": m[1], "Cache-Control": "no-cache" });
+    res.send(Buffer.from(m[2], "base64"));
+  });
+});
 app.use(express.static(path.join(__dirname)));
 
 const uploadsDir = path.join(__dirname, "uploads");

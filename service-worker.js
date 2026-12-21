@@ -1,9 +1,6 @@
-const SHELL_CACHE = "emc-fintrack-shell-v1";
+const SHELL_CACHE = "emc-fintrack-shell-v2";
 const STATIC_ASSETS = new Set([
-  "/manifest.webmanifest",
-  "/icons/icon-180.png",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png"
+  "/manifest.webmanifest"
 ]);
 
 self.addEventListener("install", event => {
