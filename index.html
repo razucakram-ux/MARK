@@ -131,6 +131,17 @@
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
+        #auth-modal .glass-card {
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+        .dark #auth-modal .glass-card {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
         .glass-nav {
             background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(20px);
@@ -142,6 +153,75 @@
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        @media (max-width: 767px) {
+            #app-sidebar.mobile-pill-nav {
+                position: fixed;
+                left: 50%;
+                bottom: max(0.75rem, env(safe-area-inset-bottom));
+                z-index: 40;
+                display: flex;
+                width: calc(100% - 1.5rem);
+                max-width: 34rem;
+                height: 4.5rem;
+                transform: translateX(-50%);
+                flex-direction: row;
+                align-items: center;
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding: 0.35rem;
+                border: 1px solid rgba(148, 163, 184, 0.3);
+                border-radius: 9999px;
+                background: linear-gradient(145deg, rgba(240, 253, 250, 0.97), rgba(239, 246, 255, 0.97));
+                box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+                scrollbar-width: none;
+            }
+            .dark #app-sidebar.mobile-pill-nav {
+                border-color: rgba(148, 163, 184, 0.2);
+                background: linear-gradient(145deg, rgba(30, 41, 59, 0.98), rgba(23, 45, 54, 0.98));
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+            }
+            #app-sidebar.mobile-pill-nav::-webkit-scrollbar {
+                display: none;
+            }
+            #app-sidebar.mobile-pill-nav > div {
+                display: flex;
+                width: max-content;
+                min-width: max-content;
+                flex-direction: row;
+                gap: 0.25rem;
+            }
+            #app-sidebar.mobile-pill-nav .tab-btn {
+                flex: 0 0 4rem;
+                width: 4rem;
+                min-height: 3.75rem;
+                flex-direction: column;
+                justify-content: center;
+                gap: 0.2rem;
+                padding: 0.35rem 0.2rem;
+                border-right-width: 0;
+                border-bottom-width: 2px;
+                border-left-width: 0;
+                border-radius: 9999px;
+                text-align: center;
+                font-size: 0.625rem;
+                line-height: 0.75rem;
+            }
+            #app-sidebar.mobile-pill-nav .tab-btn i {
+                width: auto;
+            }
+            #app-sidebar.mobile-pill-nav .tab-btn span {
+                display: block;
+                width: 100%;
+                overflow-wrap: anywhere;
+                text-align: center;
+                font-size: 0.5625rem;
+                line-height: 0.7rem;
+            }
+            #main-app main {
+                padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+            }
         }
 
         .glass-input {
@@ -440,10 +520,6 @@
             <div class="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-3">
                 <!-- 3 Buttons: Sa mobile nasa kaliwa (order-1), sa desktop nasa kanan ng profile (order-2) -->
                 <div class="flex items-center space-x-2 order-1 sm:order-2">
-                    <button id="mobile-sidebar-toggle" type="button" onclick="toggleSidebar()" aria-controls="app-sidebar" aria-expanded="false" class="md:hidden glass-card hover:bg-white/50 text-slate-800 dark:text-slate-300 px-2.5 py-1.5 rounded-xl transition-all flex flex-col items-center justify-center text-[10px] font-bold shadow-sm" title="Open navigation">
-                        <i class="fa-solid fa-bars text-xs mb-0.5"></i>
-                        <span>Menu</span>
-                    </button>
                     <button type="button" class="pwa-install-button hidden glass-card hover:bg-white/50 text-slate-800 dark:text-slate-300 px-2.5 py-1.5 rounded-xl transition-all flex flex-col items-center justify-center text-[10px] font-bold shadow-sm" title="Install app">
                         <i class="fa-solid fa-download text-xs mb-0.5"></i>
                         <span>Install</span>
@@ -474,13 +550,7 @@
     </header>
 
     <div id="app-content-layout" class="flex flex-1 min-w-0">
-        <nav id="app-sidebar" aria-label="Main navigation" class="glass-nav hidden flex-col overflow-y-auto md:flex md:w-64 md:shrink-0 md:sticky md:top-20 md:h-[calc(100vh-5rem)] md:border-b-0 md:border-r border-slate-300 dark:border-white/5 p-3">
-            <div class="flex md:hidden items-center justify-between mb-4 px-2">
-                <span class="text-sm font-bold text-slate-900 dark:text-white">Navigation</span>
-                <button type="button" onclick="closeSidebar()" aria-label="Close navigation" class="w-9 h-9 glass-card rounded-xl text-slate-700 dark:text-slate-300">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
+        <nav id="app-sidebar" aria-label="Main navigation" class="glass-nav mobile-pill-nav flex flex-col overflow-y-auto md:w-64 md:shrink-0 md:sticky md:top-20 md:h-[calc(100vh-5rem)] md:border-b-0 md:border-r border-slate-300 dark:border-white/5 p-3">
             <div class="flex flex-col gap-1">
                 <button onclick="switchTabContent('dashboard')" id="nav-dashboard" class="tab-btn w-full justify-start rounded-xl border-l-4 border-emc-600 bg-emc-500/10 px-3 py-3 text-left text-sm font-bold text-emc-700 dark:text-emc-400 flex items-center gap-3 transition-all" title="Dashboard">
                     <i class="fa-solid fa-chart-pie w-5 text-center"></i><span>Dashboard</span>
@@ -505,8 +575,6 @@
                 </button>
             </div>
         </nav>
-        <div id="mobile-sidebar-backdrop" onclick="closeSidebar()" class="fixed inset-0 z-40 hidden bg-slate-950/60 md:hidden"></div>
-
         <!-- MAIN CONTENT AREA -->
         <main class="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 overflow-y-auto">
 
@@ -1314,14 +1382,11 @@
         loadSystemLogo();
         playAppIntro();
         renderAnnouncements();
-        applyMobileNavDisplay();
         initializePwaInstall();
         document.getElementById('signup-role-type').addEventListener('change', updateSignupProgramVisibility);
         document.getElementById('signup-program').addEventListener('change', updateSignupProgramVisibility);
         loadSignupPrograms();
         updateSignupProgramVisibility();
-        window.addEventListener('resize', applyMobileNavDisplay);
-
         socket.on('refresh_data', () => {
             if (!currentUser || currentUser.role === 'property_custodian') return;
             renderDashboardBudgets();
@@ -1409,53 +1474,6 @@
             }
         }
     });
-
-    function applyMobileNavDisplay() {
-        const sidebar = document.getElementById('app-sidebar');
-        const backdrop = document.getElementById('mobile-sidebar-backdrop');
-        const menuButton = document.getElementById('mobile-sidebar-toggle');
-        const isDesktop = window.innerWidth >= 768;
-
-        document.querySelectorAll('#app-sidebar button.tab-btn span').forEach(span => {
-            span.classList.remove('hidden', 'ml-1');
-            span.classList.add('inline');
-        });
-
-        if (isDesktop) {
-            sidebar.classList.remove('hidden', 'fixed', 'inset-y-0', 'left-0', 'z-50', 'w-72', 'max-w-[85vw]', 'flex');
-            backdrop.classList.add('hidden');
-            sidebar.dataset.open = 'false';
-            menuButton.setAttribute('aria-expanded', 'false');
-        } else if (sidebar.dataset.open !== 'true') {
-            sidebar.classList.add('hidden');
-            sidebar.classList.remove('flex', 'fixed', 'inset-y-0', 'left-0', 'z-50', 'w-72', 'max-w-[85vw]');
-        }
-    }
-
-    function toggleSidebar() {
-        const sidebar = document.getElementById('app-sidebar');
-        if (sidebar.dataset.open === 'true') {
-            closeSidebar();
-            return;
-        }
-        if (window.innerWidth >= 768) return;
-
-        sidebar.classList.remove('hidden');
-        sidebar.classList.add('flex', 'fixed', 'inset-y-0', 'left-0', 'z-50', 'w-72', 'max-w-[85vw]');
-        sidebar.dataset.open = 'true';
-        document.getElementById('mobile-sidebar-backdrop').classList.remove('hidden');
-        document.getElementById('mobile-sidebar-toggle').setAttribute('aria-expanded', 'true');
-    }
-
-    function closeSidebar() {
-        if (window.innerWidth >= 768) return;
-        const sidebar = document.getElementById('app-sidebar');
-        sidebar.classList.add('hidden');
-        sidebar.classList.remove('flex', 'fixed', 'inset-y-0', 'left-0', 'z-50', 'w-72', 'max-w-[85vw]');
-        sidebar.dataset.open = 'false';
-        document.getElementById('mobile-sidebar-backdrop').classList.add('hidden');
-        document.getElementById('mobile-sidebar-toggle').setAttribute('aria-expanded', 'false');
-    }
 
     function togglePasswordVisibility(fieldId, iconId) {
         const field = document.getElementById(fieldId);
@@ -2136,8 +2154,6 @@
             activeNav.setAttribute('data-expanded', 'true');
         }
 
-        applyMobileNavDisplay();
-        closeSidebar();
         if (tabId === 'messages') loadContacts();
         if (tabId === 'campus') {
             if (currentUser && currentUser.role === 'property_custodian') switchCampusCustodianTab(campusCustodianTab);
