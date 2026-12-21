@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="en" class="h-full dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -1356,7 +1356,7 @@
     let activeChatRecipient = null;
     let allUsersList = [];
     let activeChatsSet = new Set();
-    let isDarkMode = false;
+    let isDarkMode = true;
     let currentReceiptData = null;
     let unreadMessagesMap = {};
     let campusFacilities = [];
@@ -3575,8 +3575,8 @@
         document.getElementById('receipt-modal').classList.add('hidden');
     }
 
-    function isCampusReviewer() {
-        return currentUser && ['property_custodian', 'adviser', 'admin', 'System Administrator'].includes(currentUser.role);
+    function isCampusManager() {
+        return currentUser && currentUser.role === 'property_custodian';
     }
 
     function switchCampusCustodianTab(tab) {
@@ -3591,7 +3591,7 @@
         document.getElementById('campus-pending-approvals-panel').classList.toggle('hidden', !isPending);
         document.getElementById('campus-reservations-status-panel').classList.add('hidden');
         document.getElementById('campus-experience-feedback-panel').classList.add('hidden');
-        document.getElementById('campus-analytics-panel').classList.add('hidden');
+        document.getElementById('campus-analytics-panel').classList.toggle('hidden', !isOverview);
         document.querySelectorAll('#campus-custodian-tabs button').forEach(button => {
             const active = button.id === `campus-custodian-tab-${campusCustodianTab}`;
             button.className = active
@@ -3661,16 +3661,16 @@
             campusEvents = eventData.events || [];
             campusReservations = reservationData.reservations || [];
 
-            const reviewer = isCampusReviewer();
+            const campusManager = isCampusManager();
             const schedulerOnly = currentUser && currentUser.role === 'property_custodian';
-            const canRequest = currentUser && ['leader', 'adviser', 'admin', 'System Administrator'].includes(currentUser.role);
+            const canRequest = currentUser && ['leader', 'adviser'].includes(currentUser.role);
             updateCampusTimeMinimum();
             document.getElementById('campus-booking-panel').classList.toggle('hidden', !canRequest || schedulerOnly);
-            document.getElementById('campus-registration-panel').classList.toggle('hidden', !reviewer || (schedulerOnly && campusCustodianTab !== 'register'));
-            document.getElementById('campus-pending-approvals-panel').classList.toggle('hidden', !reviewer || (schedulerOnly && campusCustodianTab !== 'pending'));
-            document.getElementById('campus-reservations-status-panel').classList.toggle('hidden', schedulerOnly);
-            document.getElementById('campus-experience-feedback-panel').classList.toggle('hidden', schedulerOnly);
-            document.getElementById('campus-analytics-panel').classList.toggle('hidden', !reviewer || schedulerOnly);
+            document.getElementById('campus-registration-panel').classList.toggle('hidden', !campusManager || (schedulerOnly && campusCustodianTab !== 'register'));
+            document.getElementById('campus-pending-approvals-panel').classList.toggle('hidden', !campusManager || (schedulerOnly && campusCustodianTab !== 'pending'));
+            document.getElementById('campus-reservations-status-panel').classList.toggle('hidden', !canRequest || schedulerOnly);
+            document.getElementById('campus-experience-feedback-panel').classList.toggle('hidden', !canRequest || schedulerOnly);
+            document.getElementById('campus-analytics-panel').classList.toggle('hidden', !campusManager || (schedulerOnly && campusCustodianTab !== 'overview'));
             if (schedulerOnly) switchCampusCustodianTab(campusCustodianTab);
 
             renderCampusFacilities();
@@ -3678,7 +3678,7 @@
             renderCampusReservations();
             renderCampusReminders();
             renderCampusExperienceFeedback(experienceStatus);
-            if (reviewer && !schedulerOnly) {
+            if (campusManager) {
                 const analytics = await campusApi('/api/campus/analytics');
                 renderCampusAnalytics(analytics);
             }
@@ -3745,7 +3745,7 @@
                             <p class="text-xs text-slate-600 dark:text-slate-400 mt-1"><i class="fa-solid fa-location-dot mr-1"></i>${escapeCampusHtml(item.facilityName || 'Campus-wide')} ${item.facilityLocation ? `· ${escapeCampusHtml(item.facilityLocation)}` : ''}</p>
                             ${(item.description || item.purpose) ? `<p class="text-xs text-slate-600 dark:text-slate-400 mt-2">${escapeCampusHtml(item.description || item.purpose)}</p>` : ''}
                         </div>
-                        ${isCampusReviewer() && item.entryType === 'Official event' ? `<button onclick="deleteCampusEvent(${item.id})" class="self-start px-2.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg">Remove</button>` : ''}
+                        ${isCampusManager() && item.entryType === 'Official event' ? `<button onclick="deleteCampusEvent(${item.id})" class="self-start px-2.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg">Remove</button>` : ''}
                     </div>
                 </article>
             `).join('')
@@ -3822,7 +3822,7 @@
                 const ratingDisplay = reservation.rating
                     ? `<p class="mt-2 text-xs font-semibold text-emc-700 dark:text-emc-300">Your rating: ${'★'.repeat(Number(reservation.rating))}${'☆'.repeat(5 - Number(reservation.rating))}${reservation.feedbackComment ? ` · ${escapeCampusHtml(reservation.feedbackComment)}` : ''}</p>`
                     : '';
-                const reviewActions = isCampusReviewer() && reservation.status === 'Pending'
+                const reviewActions = isCampusManager() && reservation.status === 'Pending'
                     ? `<div class="flex gap-2 mt-3"><button onclick="reviewCampusReservation(${reservation.id}, 'Approved')" class="px-3 py-1.5 bg-emc-600 hover:bg-emc-500 text-white text-xs font-bold rounded-lg">Approve</button><button onclick="reviewCampusReservation(${reservation.id}, 'Rejected')" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg">Reject</button></div>`
                     : '';
                 const feedbackForm = canRate
@@ -3838,7 +3838,7 @@
                         <div>
                             <h4 class="font-bold text-sm text-slate-900 dark:text-white">${escapeCampusHtml(reservation.title)}</h4>
                             <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">${escapeCampusHtml(reservation.facilityName)} · ${formatCampusDate(reservation.startAt)} – ${formatCampusDate(reservation.endAt)}</p>
-                            ${isCampusReviewer() ? `<p class="text-xs text-slate-500 mt-1">Requested by ${escapeCampusHtml(reservation.requesterName)} (${escapeCampusHtml(reservation.requesterEmail)})</p>` : ''}
+                            ${isCampusManager() ? `<p class="text-xs text-slate-500 mt-1">Requested by ${escapeCampusHtml(reservation.requesterName)} (${escapeCampusHtml(reservation.requesterEmail)})</p>` : ''}
                             ${reservation.reviewNote ? `<p class="text-xs text-slate-600 dark:text-slate-400 mt-1">Review note: ${escapeCampusHtml(reservation.reviewNote)}</p>` : ''}
                         </div>
                         <span class="text-xs font-bold ${statusClass}">${escapeCampusHtml(reservation.status)}${isMine ? ' · Yours' : ''}</span>
