@@ -2,7 +2,7 @@
 <html lang="en" class="h-full dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>EMC-FinTrack | Financial Transparency System - Eastern Mindoro College</title>
     <meta name="theme-color" content="#064e3b">
     <meta name="mobile-web-app-capable" content="yes">
@@ -211,13 +211,16 @@
             #app-sidebar.mobile-pill-nav .tab-btn i {
                 width: auto;
             }
-            #app-sidebar.mobile-pill-nav .tab-btn span {
+            #app-sidebar.mobile-pill-nav .tab-btn > span:not(.nav-notification-dot) {
                 display: block;
                 width: 100%;
                 overflow-wrap: anywhere;
                 text-align: center;
                 font-size: 0.5625rem;
                 line-height: 0.7rem;
+            }
+            #app-sidebar.mobile-pill-nav .tab-btn > .nav-notification-dot:not(.hidden) {
+                display: block;
             }
             #main-app main {
                 padding-bottom: calc(6rem + env(safe-area-inset-bottom));
@@ -564,11 +567,13 @@
                 <button onclick="switchTabContent('upload')" id="nav-upload" class="tab-btn role-leader role-adviser hidden w-full justify-start rounded-xl border-l-4 border-transparent px-3 py-3 text-left text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white flex items-center gap-3 transition-all" title="Upload Expense / Funds">
                     <i class="fa-solid fa-receipt w-5 text-center"></i><span>Upload Expense / Funds</span>
                 </button>
-                <button onclick="switchTabContent('audit')" id="nav-audit" class="tab-btn role-adviser role-leader hidden w-full justify-start rounded-xl border-l-4 border-transparent px-3 py-3 text-left text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white flex items-center gap-3 transition-all" title="Audit & Verification">
+                <button onclick="switchTabContent('audit')" id="nav-audit" class="tab-btn role-adviser role-leader hidden relative w-full justify-start rounded-xl border-l-4 border-transparent px-3 py-3 text-left text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white flex items-center gap-3 transition-all" title="Audit & Verification">
                     <i class="fa-solid fa-shield-halved w-5 text-center"></i><span>Audit & Verification</span>
+                    <span id="nav-audit-notification" class="nav-notification-dot hidden absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-slate-800" role="status" aria-label="New audit entry"></span>
                 </button>
-                <button onclick="switchTabContent('messages')" id="nav-messages" class="tab-btn w-full justify-start rounded-xl border-l-4 border-transparent px-3 py-3 text-left text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white flex items-center gap-3 transition-all" title="Message Inbox">
+                <button onclick="switchTabContent('messages')" id="nav-messages" class="tab-btn relative w-full justify-start rounded-xl border-l-4 border-transparent px-3 py-3 text-left text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white flex items-center gap-3 transition-all" title="Message Inbox">
                     <i class="fa-solid fa-envelope w-5 text-center"></i><span>Message Inbox</span>
+                    <span id="nav-messages-notification" class="nav-notification-dot hidden absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-slate-800" role="status" aria-label="Unread message"></span>
                 </button>
                 <button onclick="switchTabContent('research')" id="nav-research" class="tab-btn w-full justify-start rounded-xl border-l-4 border-transparent px-3 py-3 text-left text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-white/50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-white flex items-center gap-3 transition-all" title="Research & Proposal Info">
                     <i class="fa-solid fa-file-lines w-5 text-center"></i><span>Research & Proposal Info</span>
@@ -1378,6 +1383,54 @@
         return `chart-${encodeURIComponent(program)}`;
     }
 
+    function getNavigationNotificationStorageKey(tabId) {
+        const userId = String(currentUser?.email || currentUser?.name || '').trim().toLowerCase();
+        if (!userId) return null;
+        const programScope = tabId === 'audit'
+            ? `:${normalizeProgramName(currentUser.program || 'ALL').toUpperCase()}`
+            : '';
+        return `emc_fintrack_nav_notification:${tabId}:${userId}${programScope}`;
+    }
+
+    function setNavigationNotification(tabId, isVisible) {
+        const indicator = document.getElementById(`nav-${tabId}-notification`);
+        if (indicator) indicator.classList.toggle('hidden', !isVisible);
+
+        const storageKey = getNavigationNotificationStorageKey(tabId);
+        if (!storageKey) return;
+        try {
+            if (isVisible) localStorage.setItem(storageKey, '1');
+            else localStorage.removeItem(storageKey);
+        } catch (error) {
+            console.error('Unable to save navigation notification state:', error);
+        }
+    }
+
+    function restoreNavigationNotifications() {
+        const isAuditReviewer = currentUser && (
+            currentUser.role === 'adviser' ||
+            currentUser.role === 'admin' ||
+            currentUser.role === 'System Administrator'
+        );
+        ['messages', 'audit'].forEach(tabId => {
+            const indicator = document.getElementById(`nav-${tabId}-notification`);
+            if (!indicator) return;
+            if (tabId === 'audit' && !isAuditReviewer) {
+                indicator.classList.add('hidden');
+                return;
+            }
+
+            const storageKey = getNavigationNotificationStorageKey(tabId);
+            if (!storageKey) return;
+
+            try {
+                indicator.classList.toggle('hidden', localStorage.getItem(storageKey) !== '1');
+            } catch (error) {
+                console.error('Unable to restore navigation notification state:', error);
+            }
+        });
+    }
+
     window.onload = function() {
         loadSystemLogo();
         playAppIntro();
@@ -1450,6 +1503,25 @@
         });
     }
 
+    socket.on('expense_entry_created', (entry) => {
+        if (!currentUser) return;
+
+        const isAdmin = currentUser.role === 'admin' || currentUser.role === 'System Administrator';
+        const isAdviser = currentUser.role === 'adviser';
+        if (!isAdmin && !isAdviser) return;
+
+        if (isAdviser) {
+            const userProgram = normalizeProgramName(currentUser.program || '');
+            const entryProgram = normalizeProgramName(entry?.prog || entry?.program || '');
+            if (userProgram !== 'ALL' && (!entryProgram || entryProgram !== userProgram)) return;
+        }
+
+        const auditTab = document.getElementById('content-audit');
+        if (!auditTab || auditTab.classList.contains('hidden')) {
+            setNavigationNotification('audit', true);
+        }
+    });
+
     socket.on('receive_message', (data) => {
         if (currentUser) {
             const myEmail = (currentUser.email || currentUser.name).toLowerCase();
@@ -1462,8 +1534,14 @@
                     window.unreadMessagesMap = {};
                 }
 
-                if (recipient === myEmail && sender !== activeTarget) {
-                    unreadMessagesMap[sender] = (unreadMessagesMap[sender] || 0) + 1;
+                if (recipient === myEmail) {
+                    const messagesTab = document.getElementById('content-messages');
+                    if (messagesTab && messagesTab.classList.contains('hidden')) {
+                        setNavigationNotification('messages', true);
+                    }
+                    if (sender !== activeTarget) {
+                        unreadMessagesMap[sender] = (unreadMessagesMap[sender] || 0) + 1;
+                    }
                 }
 
                 if (sender === activeTarget || recipient === activeTarget || sender === myEmail) {
@@ -1980,6 +2058,7 @@
                 : roleRestricted && !isAuthorized;
             button.classList.toggle('hidden', shouldHide);
         });
+        restoreNavigationNotifications();
         switchTabContent(schedulerOnly ? 'campus' : 'dashboard');
 
         if (userProgram && userProgram !== 'ALL' && document.getElementById('upload-program')) {
@@ -2113,6 +2192,9 @@
                 console.error("Logout request failed:", err);
             }
             currentUser = null;
+            unreadMessagesMap = {};
+            setNavigationNotification('messages', false);
+            setNavigationNotification('audit', false);
             document.getElementById('login-form')?.reset();
             document.getElementById('form-signup')?.reset();
             document.getElementById('main-app')?.classList.add('hidden');
@@ -2154,7 +2236,11 @@
             activeNav.setAttribute('data-expanded', 'true');
         }
 
-        if (tabId === 'messages') loadContacts();
+        if (tabId === 'messages') {
+            setNavigationNotification('messages', false);
+            loadContacts();
+        }
+        if (tabId === 'audit') setNavigationNotification('audit', false);
         if (tabId === 'campus') {
             if (currentUser && currentUser.role === 'property_custodian') switchCampusCustodianTab(campusCustodianTab);
             loadCampusScheduler();
