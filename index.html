@@ -98,18 +98,37 @@
 
         /* GLASSMORPHISM CORE UTILITIES WITH CONSISTENT FIXED BACKGROUNDS */
         .glass-card {
-            background: rgba(255, 255, 255, 0.75);
+            background: linear-gradient(145deg, rgba(240, 253, 250, 0.96), rgba(239, 246, 255, 0.94));
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.9);
-            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+            border: 1px solid rgba(13, 148, 136, 0.2);
+            box-shadow: 0 8px 28px 0 rgba(15, 118, 110, 0.09);
         }
         .dark .glass-card {
-            background: rgba(15, 23, 42, 0.65);
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.96), rgba(23, 45, 54, 0.96));
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 8px 28px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .budget-summary-card {
+            background: linear-gradient(145deg, rgba(236, 253, 245, 0.96), rgba(240, 249, 255, 0.94));
+            border: 1px solid rgba(16, 185, 129, 0.22);
+            box-shadow: 0 8px 24px rgba(15, 118, 110, 0.08);
+        }
+        .dark .budget-summary-card {
+            background: linear-gradient(145deg, rgba(15, 45, 43, 0.96), rgba(15, 35, 55, 0.96));
+            border: 1px solid rgba(52, 211, 153, 0.2);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+        }
+        .budget-summary-card .budget-metrics {
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(14, 116, 144, 0.12);
+        }
+        .dark .budget-summary-card .budget-metrics {
+            background: rgba(2, 6, 23, 0.22);
             border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
         }
 
         .glass-nav {
@@ -2376,7 +2395,7 @@
                 let pct = b.totalFund > 0 ? Math.min(Math.round((b.spent / b.totalFund) * 100), 100) : 0;
                 
                 cardsHtml += `
-                    <div class="glass-card p-4 sm:p-5 rounded-3xl card-hover-anim">
+                    <div class="glass-card budget-summary-card p-4 sm:p-5 rounded-3xl card-hover-anim">
                         <div class="flex justify-between items-start mb-3">
                             <div>
                                 <span class="text-[9px] font-bold uppercase tracking-wider text-emc-700 dark:text-emc-400 bg-emc-500/20 px-2.5 py-1 rounded-lg border border-emc-500/30">${escapeCampusHtml(b.prog)}</span>
@@ -2387,7 +2406,7 @@
                                 <span class="font-mono font-extrabold text-lg sm:text-xl text-emc-700 dark:text-emc-400">₱${b.remaining.toLocaleString()}</span>
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 text-xs glass-card p-2.5 rounded-xl mb-3 shadow-sm">
+                        <div class="grid grid-cols-2 gap-2 text-xs glass-card budget-metrics p-2.5 rounded-xl mb-3 shadow-sm">
                             <div><span class="text-slate-600 dark:text-slate-400 text-[9px] font-bold uppercase block">Total Allocated</span> <strong class="text-slate-900 dark:text-slate-200 font-mono text-xs">₱${b.totalFund.toLocaleString()}</strong></div>
                             <div><span class="text-slate-600 dark:text-slate-400 text-[9px] font-bold uppercase block">Total Disbursed</span> <strong class="text-slate-900 dark:text-slate-200 font-mono text-xs">₱${b.spent.toLocaleString()}</strong></div>
                         </div>
